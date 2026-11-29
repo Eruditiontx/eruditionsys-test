@@ -38,6 +38,17 @@ const caseProperties = {
   preConditions: { type: 'string', nullable: true },
   expectedResults: { type: 'string', nullable: true },
 };
+const testCaseId = {
+  type: 'string',
+  maxLength: 12,
+  description: 'Not empty, at most 12 characters, no spaces, at least one `-`, and unique in the project.',
+  example: 'LOGIN-001',
+};
+const invalidTestCaseId = (description) => jsonError(description, "Test case ID must contain a '-'");
+const duplicateTestCaseId = jsonError(
+  'Another case of the project already has this test case ID.',
+  'Test case ID must be unique'
+);
 const caseWith = (properties) => ({ allOf: [ref('Case'), object(properties)] });
 const tagSummaries = arrayOf(ref('TagSummary'));
 const csvIndexes = (name, description) => queryParam(name, { required: false, schema: string, description });
@@ -219,15 +230,37 @@ export default {
         security,
         operationId: 'updateCase',
         summary: 'Update a case',
-        description: `Only the fields that are sent are changed, and other properties in the body are ignored. A new \`folderId\` must be a folder of the same project. Steps are edited through \`POST /steps/update\`. ${access.developer}`,
+        description: `Only the fields that are sent are changed, and other properties in the body are ignored. A new \`folderId\` must be a folder of the same project. Steps are edited through \`POST /steps/update\`. While the case has no test case ID, \`testCaseId\` is required and is saved with the case; once it has one, \`testCaseId\` is ignored here and is changed through \`PUT /cases/{caseId}/testcaseid\`. ${access.developer}`,
         parameters: [pathParam('caseId')],
-        requestBody: jsonBody(object({ ...caseProperties, folderId: integer })),
+        requestBody: jsonBody(object({ ...caseProperties, folderId: integer, testCaseId })),
         responses: {
           200: json('The updated case.', ref('Case')),
+          400: invalidTestCaseId('The case has no test case ID yet and `testCaseId` is missing or not valid.'),
           401: unauthorized,
           403: forbidden,
           404: text('The case does not exist, or the new folder is not in its project.', 'Folder not found'),
+          409: duplicateTestCaseId,
           500: internalServerError,
+        },
+      },
+    },
+    '/cases/{caseId}/testcaseid': {
+      put: {
+        tags,
+        security,
+        operationId: 'updateTestCaseId',
+        summary: 'Change the test case ID of a case',
+        description: `Sets or replaces the test case ID. This is the only way to change it once the case has one. ${access.developer}`,
+        parameters: [pathParam('caseId')],
+        requestBody: jsonBody(object({ testCaseId }, ['testCaseId'])),
+        responses: {
+          200: json('The updated case.', ref('Case')),
+          400: invalidTestCaseId('`testCaseId` is missing or not valid.'),
+          401: unauthorized,
+          403: forbidden,
+          404: mixedError('The case does not exist.', 'Case not found', 'failed to find projectId'),
+          409: duplicateTestCaseId,
+          500: internalServerErrorJson,
         },
       },
     },

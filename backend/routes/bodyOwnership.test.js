@@ -54,6 +54,7 @@ describe('request bodies stay inside the project', () => {
     it('ignores fields that are not editable', async () => {
       const res = await send('put', `/cases/${own.testCase.id}`, {
         title: 'renamed',
+        testCaseId: 'CASE-1',
         id: 987654,
         createdAt: '2000-01-01',
       });
@@ -68,6 +69,7 @@ describe('request bodies stay inside the project', () => {
       const res = await send('put', `/cases/${own.testCase.id}`, {
         ...own.testCase.toJSON(),
         title: 'renamed',
+        testCaseId: 'CASE-1',
         priority: 2,
         folderId: own.otherFolder.id,
         Steps: [{ id: 1 }],

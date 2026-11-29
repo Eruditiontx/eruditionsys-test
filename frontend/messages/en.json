@@ -300,7 +300,15 @@
     "error_creating_tag": "Error creating tag",
     "error_updating_test_case": "Error updating test case",
     "search_or_create_tag": "Search or create tag",
-    "no_tags_selected": "No tags selected"
+    "no_tags_selected": "No tags selected",
+    "test_case_id": "Test Case ID:",
+    "edit_id": "Edit ID",
+    "test_case_id_required": "Please enter a test case ID",
+    "test_case_id_no_spaces": "Test case ID must not contain spaces",
+    "test_case_id_needs_hyphen": "Test case ID must contain a '-'",
+    "test_case_id_too_long": "Test case ID must be at most 12 characters",
+    "test_case_id_taken": "Another test case in this project already uses this ID",
+    "updated_test_case_id": "Updated test case ID"
   },
   "Runs": {
     "run_list": "Test Run List",

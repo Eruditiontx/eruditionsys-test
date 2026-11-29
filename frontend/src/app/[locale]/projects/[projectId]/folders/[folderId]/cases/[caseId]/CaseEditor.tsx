@@ -7,7 +7,8 @@ import CaseAttachmentsEditor from './CaseAttachmentsEditor';
 import { updateSteps } from './stepControl';
 import { fetchCreateAttachments, fetchDownloadAttachment, fetchDeleteAttachment } from './attachmentControl';
 import CaseTagsEditor from './CaseTagsEditor';
-import { fetchCase, updateCase } from '@/utils/caseControl';
+import { fetchCase, updateCase, updateTestCaseId, CaseRequestError } from '@/utils/caseControl';
+import { getTestCaseIdError, testCaseIdMaxLength } from '@/utils/testCaseId';
 import { priorities, testTypes, templates } from '@/config/selection';
 import { useRouter } from '@/src/i18n/routing';
 import { TokenContext } from '@/utils/TokenProvider';
@@ -64,8 +65,77 @@ export default function CaseEditor({
   const [isDirty, setIsDirty] = useState(false);
   const [selectedTags, setSelectedTags] = useState<{ id: number; name: string }[]>([]);
 
+  // The test case ID as stored on the server. While a case has none, the ID is
+  // typed in freely and saved by Update. Once it has one, the box is locked and
+  // only the "Edit ID" button unlocks and saves it.
+  const [savedTestCaseId, setSavedTestCaseId] = useState<string | null>(null);
+  const [isEditingId, setIsEditingId] = useState(false);
+  const [isSavingId, setIsSavingId] = useState(false);
+  const [testCaseIdError, setTestCaseIdError] = useState('');
+  const isProjectDeveloper = tokenContext.isProjectDeveloper(Number(projectId));
+  const isIdDirty = (testCase.testCaseId ?? '') !== (savedTestCaseId ?? '');
+  const hasUnsavedChanges = isDirty || isIdDirty;
+
   const router = useRouter();
-  useFormGuard(isDirty, messages.areYouSureLeave);
+  useFormGuard(hasUnsavedChanges, messages.areYouSureLeave);
+
+  // the message for an ID that breaks the rules, or '' when it is valid
+  const validateTestCaseId = () => {
+    const errorMessages = {
+      required: messages.testCaseIdRequired,
+      noSpaces: messages.testCaseIdNoSpaces,
+      tooLong: messages.testCaseIdTooLong,
+      needsHyphen: messages.testCaseIdNeedsHyphen,
+    };
+    const error = getTestCaseIdError(testCase.testCaseId);
+    return error ? errorMessages[error] : '';
+  };
+
+  const onEditIdClick = async () => {
+    // first click unlocks the box, the second one saves the ID and locks it again
+    if (!isEditingId) {
+      setIsEditingId(true);
+      return;
+    }
+
+    const invalidMessage = validateTestCaseId();
+    if (invalidMessage) {
+      setTestCaseIdError(invalidMessage);
+      return;
+    }
+
+    const newTestCaseId = testCase.testCaseId as string;
+    if (newTestCaseId === savedTestCaseId) {
+      setIsEditingId(false);
+      return;
+    }
+
+    setIsSavingId(true);
+    try {
+      await updateTestCaseId(tokenContext.token.access_token, Number(caseId), newTestCaseId);
+      setSavedTestCaseId(newTestCaseId);
+      setIsEditingId(false);
+      setTestCaseIdError('');
+      addToast({
+        title: 'Success',
+        color: 'success',
+        description: messages.updatedTestCaseId,
+      });
+    } catch (error) {
+      logError('Error updating test case ID', error);
+      const isTaken = error instanceof CaseRequestError && error.status === 409;
+      if (isTaken) {
+        setTestCaseIdError(messages.testCaseIdTaken);
+      }
+      addToast({
+        title: 'Error',
+        description: isTaken ? messages.testCaseIdTaken : messages.errorUpdatingTestCase,
+        color: 'danger',
+      });
+    } finally {
+      setIsSavingId(false);
+    }
+  };
 
   const onPlusClick = async (newStepNo: number) => {
     if (!testCase.Steps) {
@@ -235,6 +305,7 @@ export default function CaseEditor({
         const maxStepId = data.Steps.reduce((maxId: number, step: StepType) => Math.max(maxId, step.id), 0);
         setIdCounter(maxStepId);
         setTestCase(data);
+        setSavedTestCaseId(data.testCaseId ?? null);
         if (data.Tags) {
           setSelectedTags(Array.isArray(data.Tags) ? data.Tags : []);
         }
@@ -264,18 +335,37 @@ export default function CaseEditor({
         <div className="flex items-center">
           <Button
             startContent={
-              <Badge isInvisible={!isDirty} color="danger" size="sm" content="" shape="circle">
+              <Badge isInvisible={!hasUnsavedChanges} color="danger" size="sm" content="" shape="circle">
                 <Save size={16} />
               </Badge>
             }
             size="sm"
-            isDisabled={!tokenContext.isProjectDeveloper(Number(projectId))}
+            isDisabled={!isProjectDeveloper}
             color="primary"
             isLoading={isUpdating}
             onPress={async () => {
+              // a case cannot be saved without a test case ID; later changes go through "Edit ID"
+              const isFirstTestCaseId = !savedTestCaseId;
+              if (isFirstTestCaseId) {
+                const invalidMessage = validateTestCaseId();
+                if (invalidMessage) {
+                  setTestCaseIdError(invalidMessage);
+                  addToast({
+                    title: 'Error',
+                    description: invalidMessage,
+                    color: 'danger',
+                  });
+                  return;
+                }
+              }
+
               setIsUpdating(true);
               try {
                 await updateCase(tokenContext.token.access_token, testCase);
+                if (isFirstTestCaseId) {
+                  setSavedTestCaseId(testCase.testCaseId as string);
+                  setTestCaseIdError('');
+                }
                 if (testCase.Steps) {
                   await updateSteps(tokenContext.token.access_token, Number(caseId), testCase.Steps);
                 }
@@ -291,9 +381,13 @@ export default function CaseEditor({
                 setIsDirty(false);
               } catch (error) {
                 logError('Error updating test case', error);
+                const isTaken = error instanceof CaseRequestError && error.status === 409;
+                if (isTaken) {
+                  setTestCaseIdError(messages.testCaseIdTaken);
+                }
                 addToast({
                   title: 'Error',
-                  description: messages.errorUpdatingTestCase,
+                  description: isTaken ? messages.testCaseIdTaken : messages.errorUpdatingTestCase,
                   color: 'danger',
                 });
               } finally {
@@ -334,15 +428,53 @@ export default function CaseEditor({
           className="mt-3"
         />
 
-        <CaseTagsEditor
-          projectId={projectId}
-          selectedTags={selectedTags}
-          onChange={(tags) => {
-            setSelectedTags(tags);
-            setIsDirty(true);
-          }}
-          messages={messages}
-        />
+        <div className="flex flex-wrap items-start gap-x-6">
+          <div className="min-w-80">
+            <CaseTagsEditor
+              projectId={projectId}
+              selectedTags={selectedTags}
+              onChange={(tags) => {
+                setSelectedTags(tags);
+                setIsDirty(true);
+              }}
+              messages={messages}
+            />
+          </div>
+
+          <div className="mt-4">
+            <div className="flex items-center gap-2">
+              <Input
+                id="test-case-id"
+                size="sm"
+                type="text"
+                variant="bordered"
+                aria-label={messages.testCaseId}
+                maxLength={testCaseIdMaxLength}
+                value={testCase.testCaseId ?? ''}
+                isDisabled={!isProjectDeveloper || (Boolean(savedTestCaseId) && !isEditingId)}
+                isInvalid={Boolean(testCaseIdError)}
+                onChange={(e) => {
+                  setTestCase({ ...testCase, testCaseId: e.target.value });
+                  setTestCaseIdError('');
+                }}
+                className="w-40"
+              />
+              <label htmlFor="test-case-id" className="text-sm whitespace-nowrap">
+                {messages.testCaseId}
+              </label>
+              <Button
+                size="sm"
+                variant="bordered"
+                isDisabled={!isProjectDeveloper || !savedTestCaseId}
+                isLoading={isSavingId}
+                onPress={onEditIdClick}
+              >
+                {messages.editId}
+              </Button>
+            </div>
+            {testCaseIdError && <p className="mt-1 text-tiny text-danger">{testCaseIdError}</p>}
+          </div>
+        </div>
 
         <div>
           <Select

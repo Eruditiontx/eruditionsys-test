@@ -300,7 +300,15 @@
     "error_creating_tag": "创建标签失败",
     "error_updating_test_case": "更新测试用例失败",
     "search_or_create_tag": "搜索或创建标签",
-    "no_tags_selected": "未选择标签"
+    "no_tags_selected": "未选择标签",
+    "test_case_id": "测试用例 ID：",
+    "edit_id": "编辑 ID",
+    "test_case_id_required": "请输入测试用例 ID",
+    "test_case_id_no_spaces": "测试用例 ID 不能包含空格",
+    "test_case_id_needs_hyphen": "测试用例 ID 必须包含“-”",
+    "test_case_id_too_long": "测试用例 ID 不能超过 12 个字符",
+    "test_case_id_taken": "此项目中的其他测试用例已使用该 ID",
+    "updated_test_case_id": "测试用例 ID 已更新"
   },
   "Runs": {
     "run_list": "测试运行列表",

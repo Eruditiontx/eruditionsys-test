@@ -45,6 +45,11 @@ function defineCase(sequelize, DataTypes) {
       },
       onDelete: 'CASCADE',
     },
+    // user-supplied ID such as "LOGIN-001"; null until it is first saved from the case page
+    testCaseId: {
+      type: DataTypes.STRING(12),
+      allowNull: true,
+    },
   });
 
   Case.associate = (models) => {

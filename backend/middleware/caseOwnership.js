@@ -1,4 +1,4 @@
-import { DataTypes } from 'sequelize';
+import { DataTypes, Op } from 'sequelize';
 import defineFolder from '../models/folders.js';
 import defineCase from '../models/cases.js';
 import defineRun from '../models/runs.js';
@@ -51,5 +51,24 @@ export default function caseOwnership(sequelize) {
     return folderCount === folderIds.length;
   }
 
-  return { findProjectIdOfCase, findProjectIdOfRun, folderBelongsToProject, casesBelongToProject };
+  /** True when another case of the project (any case but exceptCaseId) already has this test case ID. */
+  async function testCaseIdTakenInProject(testCaseId, projectId, exceptCaseId) {
+    const folders = await Folder.findAll({ where: { projectId: Number(projectId) }, attributes: ['id'] });
+    const count = await Case.count({
+      where: {
+        testCaseId,
+        folderId: folders.map((folder) => folder.id),
+        id: { [Op.ne]: Number(exceptCaseId) },
+      },
+    });
+    return count > 0;
+  }
+
+  return {
+    findProjectIdOfCase,
+    findProjectIdOfRun,
+    folderBelongsToProject,
+    casesBelongToProject,
+    testCaseIdTakenInProject,
+  };
 }

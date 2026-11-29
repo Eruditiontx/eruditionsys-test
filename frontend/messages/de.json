@@ -300,7 +300,15 @@
     "error_creating_tag": "Fehler beim Erstellen des Tags",
     "error_updating_test_case": "Fehler beim Aktualisieren des Testfalls",
     "search_or_create_tag": "Tag suchen oder erstellen",
-    "no_tags_selected": "Keine Tags ausgewählt"
+    "no_tags_selected": "Keine Tags ausgewählt",
+    "test_case_id": "Testfall-ID:",
+    "edit_id": "ID bearbeiten",
+    "test_case_id_required": "Bitte geben Sie eine Testfall-ID ein",
+    "test_case_id_no_spaces": "Die Testfall-ID darf keine Leerzeichen enthalten",
+    "test_case_id_needs_hyphen": "Die Testfall-ID muss ein '-' enthalten",
+    "test_case_id_too_long": "Die Testfall-ID darf höchstens 12 Zeichen lang sein",
+    "test_case_id_taken": "Ein anderer Testfall in diesem Projekt verwendet diese ID bereits",
+    "updated_test_case_id": "Testfall-ID aktualisiert"
   },
   "Runs": {
     "run_list": "Testlauf-Liste",

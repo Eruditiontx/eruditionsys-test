@@ -50,7 +50,8 @@ export default function (sequelize) {
       const clonedCases = cases.map((c) => {
         // eslint-disable-next-line no-unused-vars
         const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...clonedCase } = c;
-        return { ...clonedCase, folderId: targetFolderId };
+        // the copy stays in the project, where the test case ID must be unique
+        return { ...clonedCase, folderId: targetFolderId, testCaseId: null };
       });
 
       await sequelize.transaction(async (t) => {
