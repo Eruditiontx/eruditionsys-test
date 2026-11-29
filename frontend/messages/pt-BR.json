@@ -300,7 +300,15 @@
     "error_creating_tag": "Erro ao criar tag",
     "error_updating_test_case": "Erro ao atualizar caso de teste",
     "search_or_create_tag": "Buscar ou criar tag",
-    "no_tags_selected": "Nenhuma tag selecionada"
+    "no_tags_selected": "Nenhuma tag selecionada",
+    "test_case_id": "ID do caso de teste:",
+    "edit_id": "Editar ID",
+    "test_case_id_required": "Informe um ID do caso de teste",
+    "test_case_id_no_spaces": "O ID do caso de teste não pode conter espaços",
+    "test_case_id_needs_hyphen": "O ID do caso de teste deve conter um '-'",
+    "test_case_id_too_long": "O ID do caso de teste deve ter no máximo 12 caracteres",
+    "test_case_id_taken": "Outro caso de teste neste projeto já usa este ID",
+    "updated_test_case_id": "ID do caso de teste atualizado"
   },
   "Runs": {
     "run_list": "Lista de Execuções de Teste",

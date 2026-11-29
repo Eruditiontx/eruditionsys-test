@@ -10,6 +10,8 @@ type CaseType = {
   preConditions: string;
   expectedResults: string;
   folderId: number;
+  // user-supplied ID such as "LOGIN-001"; null until it is first saved
+  testCaseId?: string | null;
   Steps?: StepType[];
   RunCases?: RunCaseType[];
   Attachments?: AttachmentType[];
@@ -150,6 +152,14 @@ type CaseMessages = {
   errorUpdatingTestCase: string;
   searchOrCreateTag: string;
   noTagsSelected: string;
+  testCaseId: string;
+  editId: string;
+  testCaseIdRequired: string;
+  testCaseIdNoSpaces: string;
+  testCaseIdNeedsHyphen: string;
+  testCaseIdTooLong: string;
+  testCaseIdTaken: string;
+  updatedTestCaseId: string;
 };
 
 export type { CaseType, StepType, AttachmentType, CasesMessages, CaseMessages };

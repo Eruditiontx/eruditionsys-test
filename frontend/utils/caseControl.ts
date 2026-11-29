@@ -4,6 +4,17 @@ import Config from '@/config/config';
 const apiServer = Config.apiServer;
 import { CaseType } from '@/types/case';
 
+/** A case request the backend refused; `status` is the HTTP status (409: the test case ID is taken). */
+export class CaseRequestError extends Error {
+  status: number;
+
+  constructor(status: number) {
+    super(`HTTP error! Status: ${status}`);
+    this.name = 'CaseRequestError';
+    this.status = status;
+  }
+}
+
 async function fetchCase(jwt: string, caseId: number) {
   const url = `${apiServer}/cases/${caseId}`;
 
@@ -125,16 +136,33 @@ async function updateCase(jwt: string, updateCaseData: CaseType) {
   };
 
   const url = `${apiServer}/cases/${updateCaseData.id}`;
-  try {
-    const response = await fetch(url, fetchOptions);
-    if (!response.ok) {
-      throw new Error(`HTTP error! Status: ${response.status}`);
-    }
-    const data = await response.json();
-    return data;
-  } catch (error: unknown) {
-    logError('Error updating project', error);
+  const response = await fetch(url, fetchOptions);
+  if (!response.ok) {
+    // thrown, not logged and dropped: the editor must not report a rejected save as a success
+    throw new CaseRequestError(response.status);
   }
+  const data = await response.json();
+  return data;
+}
+
+/** Changes the test case ID of a case that already has one. Throws CaseRequestError when it is refused. */
+async function updateTestCaseId(jwt: string, caseId: number, testCaseId: string) {
+  const fetchOptions = {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${jwt}`,
+    },
+    body: JSON.stringify({ testCaseId }),
+  };
+
+  const url = `${apiServer}/cases/${caseId}/testcaseid`;
+  const response = await fetch(url, fetchOptions);
+  if (!response.ok) {
+    throw new CaseRequestError(response.status);
+  }
+  const data = await response.json();
+  return data;
 }
 
 export async function moveCases(jwt: string, moveCaseIds: number[], targetFolderId: number, projectId: number) {
@@ -260,4 +288,14 @@ async function importCases(jwt: string, folderId: number, file: File) {
   }
 }
 
-export { fetchCase, fetchCases, updateCase, createCase, deleteCases, cloneCases, exportCases, importCases };
+export {
+  fetchCase,
+  fetchCases,
+  updateCase,
+  updateTestCaseId,
+  createCase,
+  deleteCases,
+  cloneCases,
+  exportCases,
+  importCases,
+};

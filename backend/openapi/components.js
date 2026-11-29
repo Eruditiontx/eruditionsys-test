@@ -102,6 +102,14 @@ export default {
           preConditions: nullable(string),
           expectedResults: nullable(string),
           folderId: integer,
+          testCaseId: {
+            type: 'string',
+            nullable: true,
+            maxLength: 12,
+            description:
+              'User-supplied ID, unique in the project, with no spaces and at least one `-`. Null until it is first saved.',
+            example: 'LOGIN-001',
+          },
           ...timestamps,
         },
         ['id', 'title', 'state', 'priority', 'type', 'automationStatus', 'template', 'folderId']

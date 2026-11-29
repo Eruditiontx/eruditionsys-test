@@ -54,6 +54,14 @@ export default function Page({
     errorUpdatingTestCase: t('error_updating_test_case'),
     searchOrCreateTag: t('search_or_create_tag'),
     noTagsSelected: t('no_tags_selected'),
+    testCaseId: t('test_case_id'),
+    editId: t('edit_id'),
+    testCaseIdRequired: t('test_case_id_required'),
+    testCaseIdNoSpaces: t('test_case_id_no_spaces'),
+    testCaseIdNeedsHyphen: t('test_case_id_needs_hyphen'),
+    testCaseIdTooLong: t('test_case_id_too_long'),
+    testCaseIdTaken: t('test_case_id_taken'),
+    updatedTestCaseId: t('updated_test_case_id'),
   };
 
   const tt = useTranslations('Type');

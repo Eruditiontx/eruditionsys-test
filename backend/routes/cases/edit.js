@@ -5,6 +5,7 @@ import defineCase from '../../models/cases.js';
 import authMiddleware from '../../middleware/auth.js';
 import editableMiddleware from '../../middleware/verifyEditable.js';
 import caseOwnership from '../../middleware/caseOwnership.js';
+import { getTestCaseIdError } from '../../config/testCaseId.js';
 
 // The fields a client may change. Everything else in the body is ignored.
 const editableFields = [
@@ -24,7 +25,7 @@ export default function (sequelize) {
   const { verifySignedIn } = authMiddleware(sequelize);
   const { verifyProjectDeveloperFromCaseId } = editableMiddleware(sequelize);
   const Case = defineCase(sequelize, DataTypes);
-  const { findProjectIdOfCase, folderBelongsToProject } = caseOwnership(sequelize);
+  const { findProjectIdOfCase, folderBelongsToProject, testCaseIdTakenInProject } = caseOwnership(sequelize);
 
   router.put('/:caseId', verifySignedIn, verifyProjectDeveloperFromCaseId, async (req, res) => {
     const caseId = req.params.caseId;
@@ -46,6 +47,20 @@ export default function (sequelize) {
         if (!(await folderBelongsToProject(updateCase.folderId, projectId))) {
           return res.status(404).send('Folder not found');
         }
+      }
+
+      // A case gets its test case ID with its first save from here. Once it has
+      // one, testCaseId in the body is ignored: PUT /cases/:caseId/testcaseid changes it.
+      if (!testcase.testCaseId) {
+        const idError = getTestCaseIdError(req.body.testCaseId);
+        if (idError) {
+          return res.status(400).json({ error: idError });
+        }
+        const projectId = await findProjectIdOfCase(caseId);
+        if (await testCaseIdTakenInProject(req.body.testCaseId, projectId, caseId)) {
+          return res.status(409).json({ error: 'Test case ID must be unique' });
+        }
+        updateCase.testCaseId = req.body.testCaseId;
       }
 
       await testcase.update(updateCase);
