@@ -25,6 +25,7 @@ Tests:
 - One file: `npx vitest run backend/routes/members/delete.test.js`
 - One test by name: `npx vitest run -t "name"` (add a file path to narrow it).
 - Coverage: `npm run coverage`.
+- Backend route tests come in two styles. Older ones mock the models and middleware with `vi.mock` (for example `routes/members/delete.test.js`). Access-control tests run the real middleware against an in-memory SQLite database: `createTestDatabase()` in `backend/testUtils/database.js` applies every migration, `bearerFor(userId)` signs a token, and `testUtils/fixtures.js` builds users, projects and cases. Prefer the second style for anything about permissions or data integrity.
 - E2E (non-Docker): `npx playwright install --with-deps`, then `npm run e2e:dev`. This builds and starts both servers via `playwright.dev.config.ts`. For one spec: `npx playwright test e2e/not-demo-mode.spec.ts --config playwright.dev.config.ts`.
 - E2E (Docker): `docker-compose up --build`, then `npm run e2e:docker`. It targets `http://localhost:${HOST_PORT:-8000}`. If host port 8000 is taken, start the container with `HOST_PORT=8080 FRONTEND_ORIGIN=http://localhost:8080 docker-compose up --build` and run the tests with the same `HOST_PORT`.
 
@@ -38,13 +39,22 @@ Build:
 
 ## Backend architecture
 
-- `backend/server.ts` builds the Express app and is the only place routes are registered. Every route file is a factory, `export default function (sequelize) { const router = express.Router(); ...; return router; }`, and each is mounted by hand with `app.use('/resource', factory(sequelize))`. Adding an endpoint means adding a file and a mount line in `server.ts`. Nothing is auto-discovered.
+- `backend/server.ts` builds the Express app and is the only place routes are registered. Every route file default-exports a factory, `export default function (sequelize) { router.get(...); return router; }`, and each is mounted by hand with `app.use('/resource', factory(sequelize))`. Adding an endpoint means adding a file and a mount line in `server.ts`. Nothing is auto-discovered.
+- In every route file `const router = express.Router()` sits at module scope, outside the factory. Calling a factory twice registers its handlers twice on the same router, and the first set wins. A test file must therefore build its app once (`beforeAll`), not per test.
 - Layout: `routes/<resource>/<action>.js` (for example `routes/cases/edit.js`), `models/` (Sequelize models, each defined through `defineX(sequelize, DataTypes)`), `migrations/` and `seeders/` (sequelize-cli), `middleware/`, and `config/`.
 - tsoa is used only for `controllers/` (currently `HealthController` and `IndexController`). `tsoa spec-and-routes` generates `backend/routes.ts`, which `server.ts` imports, and `public/swagger.json`, which serves `/api-docs`. Both are generated, so run `tsoa spec-and-routes` (or `npm run build`) before a server can start from a clean checkout.
 - The Express routers in `routes/` are documented by hand in `backend/openapi/<resource>.js` (plain objects with `paths`, `components`, `tags`, listed in `openapi/index.js`). `npm run spec` runs tsoa and then `scripts/mergeOpenapi.js`, which merges those fragments into `public/swagger.json`. `scripts/mergeOpenapi.test.js` reads the mounts from `server.ts` and fails when the fragments and the mounted routes disagree, so a new or changed endpoint needs its fragment updated. Fragments describe what the handlers do today, including error bodies; keep them in step when behavior changes.
-- Authorization lives in two middleware factories. `middleware/auth.js` provides `verifySignedIn` (JWT Bearer token from the `Authorization` header) and `verifyAdmin` (global role). `middleware/verifyEditable.js` provides project-level checks, such as `verifyProjectOwner`, `verifyProjectManagerFromProjectId`, and `verifyProjectDeveloperFromCaseId`, which resolve the project from the route params or from the case, run, or member record.
+- Authorization is middleware, built by factories that take `sequelize`:
+  - `middleware/auth.js`: `verifySignedIn` (JWT Bearer token from the `Authorization` header, sets `req.userId`) and `verifyAdmin` (global role).
+  - `middleware/verifyEditable.js`: write access, named `verifyProject<Role>From<X>Id` (plus `verifyProjectOwner`). Each resolves the project from the route params or query, or from the folder, case, run, or commentable record, then checks the caller's role on it.
+  - `middleware/verifyVisible.js`: read access, `verifyProjectVisibleFrom<X>Id`. A public project (`isPublic`) is readable by any signed-in user; a private one only by its owner and members.
+  - `middleware/verifyAttachment.js`: the same checks for attachment routes, resolved through the parent case.
+- These middleware only check the one project named by the request. A route that also takes IDs in the body (folder to move to, case IDs for bulk operations, run cases) must check that those records belong to the same project, using the helpers in `middleware/caseOwnership.js`. `routes/bodyOwnership.test.js` and `routes/cases/bulkAccess.test.js` cover this. Also pick the fields a client may write explicitly (see `editableFields` in `routes/cases/edit.js`) instead of passing `req.body` to `update`.
 - Roles are stored as integers, which are indexes into the arrays in `routes/users/authSettings.js`. Global roles are `administrator` (0) and `user` (1). Project roles are `manager`, `developer`, and `reporter`. The project owner is `projects.userId` and is checked separately from membership. Read `docs/docs/usage/roles.md` for the full permission matrix.
-- Backend config is read from environment variables in `config/config.js`. `DATABASE_PATH` controls the SQLite file, and the default `SECRET_KEY` is a development placeholder.
+- Enum-like columns (priority, type, run status, and so on) are stored as integer indexes too. The label arrays are in `backend/config/enums.js` and must stay in the same order as `frontend/config/selection.ts`.
+- Schema changes need both a migration in `migrations/` and the matching field in `models/`. There is no `sync()`; tests and production both build the schema from the migrations.
+- A case has a user-assigned `testCaseId` (for example `LOGIN-001`), unique per project and nullable for cases that were never saved from the case page. The rules are in `backend/config/testCaseId.js` and are duplicated in `frontend/utils/testCaseId.ts`; change both together. `PUT /cases/:caseId` sets it only while the case has none, and `PUT /cases/:caseId/testcaseid` is the only way to change it afterwards.
+- Backend config is read from environment variables in `config/config.js`. `DATABASE_PATH` controls the SQLite file, and the default `SECRET_KEY` is a development placeholder. OIDC sign-in (`routes/users/oidc.js`, mounted before the other `/users` routes) is enabled by `OIDC_ISSUER`, `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`; see `docs/docs/getstarted/oidc.md`.
 - Global rate limit: 1000 requests per hour per IP, applied to every route.
 
 ## Frontend architecture
@@ -63,4 +73,6 @@ Build:
 
 ## CI
 
-`.github/workflows/ci.yml` runs on push and PR to `main`/`develop`: root `format:check`, `lint`, and `test`, then a frontend build. `e2e.yml` runs Playwright against Docker and against the dev servers, on PRs only.
+`.github/workflows/ci.yml` runs on push and PR to `main`/`develop`: root `format:check`, `lint`, and `test`, then a frontend build. `e2e.yml` runs Playwright against Docker and against the dev servers, on PRs only. Run `npm run format:check` and `npm run lint` before committing, since CI fails on either.
+
+`CONTRIBUTING.md` is inherited from upstream (kimatata/unittcms) and says to branch from `develop`. This fork has no `develop` branch: feature branches are cut from `main` and merged back by pull request.
