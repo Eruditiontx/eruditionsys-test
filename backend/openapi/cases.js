@@ -23,6 +23,7 @@ import {
   text,
   unauthorized,
 } from './helpers.js';
+import { defectProperties } from './components.js';
 
 const tags = ['cases'];
 const attachmentTags = ['attachments'];
@@ -230,12 +231,14 @@ export default {
         security,
         operationId: 'updateCase',
         summary: 'Update a case',
-        description: `Only the fields that are sent are changed, and other properties in the body are ignored. A new \`folderId\` must be a folder of the same project. Steps are edited through \`POST /steps/update\`. While the case has no test case ID, \`testCaseId\` is required and is saved with the case; once it has one, \`testCaseId\` is ignored here and is changed through \`PUT /cases/{caseId}/testcaseid\`. ${access.developer}`,
+        description: `Only the fields that are sent are changed, and other properties in the body are ignored. A new \`folderId\` must be a folder of the same project. Steps are edited through \`POST /steps/update\`. While the case has no test case ID, \`testCaseId\` is required and is saved with the case; once it has one, \`testCaseId\` is ignored here and is changed through \`PUT /cases/{caseId}/testcaseid\`. The defect values (\`defectTitle\`, \`defectSteps\`, \`severity\`, \`defectPriority\`, \`reporter\`, \`assignee\`, \`buildVersion\`, \`status\`, \`environment\`, \`area\`) are saved together: when the body has any of them, all are required. ${access.developer}`,
         parameters: [pathParam('caseId')],
-        requestBody: jsonBody(object({ ...caseProperties, folderId: integer, testCaseId })),
+        requestBody: jsonBody(object({ ...caseProperties, folderId: integer, testCaseId, ...defectProperties })),
         responses: {
           200: json('The updated case.', ref('Case')),
-          400: invalidTestCaseId('The case has no test case ID yet and `testCaseId` is missing or not valid.'),
+          400: invalidTestCaseId(
+            'The case has no test case ID yet and `testCaseId` is missing or not valid, or the body has defect values and one of them is missing or not valid.'
+          ),
           401: unauthorized,
           403: forbidden,
           404: text('The case does not exist, or the new folder is not in its project.', 'Folder not found'),

@@ -6,6 +6,7 @@ import authMiddleware from '../../middleware/auth.js';
 import editableMiddleware from '../../middleware/verifyEditable.js';
 import caseOwnership from '../../middleware/caseOwnership.js';
 import { getTestCaseIdError } from '../../config/testCaseId.js';
+import { defectFields, hasDefectFields, getDefectError } from '../../config/defect.js';
 
 // The fields a client may change. Everything else in the body is ignored.
 const editableFields = [
@@ -46,6 +47,17 @@ export default function (sequelize) {
         const projectId = await findProjectIdOfCase(caseId);
         if (!(await folderBelongsToProject(updateCase.folderId, projectId))) {
           return res.status(404).send('Folder not found');
+        }
+      }
+
+      // The defect of a case is saved as a whole: when the body has any of its values, all must be valid.
+      if (hasDefectFields(req.body)) {
+        const defectError = getDefectError(req.body);
+        if (defectError) {
+          return res.status(400).json({ error: defectError });
+        }
+        for (const field of defectFields) {
+          updateCase[field.name] = req.body[field.name];
         }
       }
 

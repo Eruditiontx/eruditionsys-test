@@ -1,0 +1,89 @@
+Update the page template used by URL https://odoo.eruditionsys.com/test/en/projects/2/folders/34/cases/3185
+below the Attachments section, by adding a new
+section directly under "Attachments" titled "Create Defect". 
+This update will be for all pages that use this template
+Match the layout described
+below, which follows the attached mockup: action button and title on the top row, a large
+steps textarea on the left, a stacked column of inputs on the right, and the radio group +
+Environment dropdown along the bottom.
+
+## Controls
+
+1. Button `btnCreateDefect`
+   - Label: "Create Defect", green, ENABLED by default
+   - Top-left of the section
+
+2. Text box `tbxDefectTitle`
+   - To the right of `btnCreateDefect`
+   - Placeholder: "Defect Title" (placeholder is the default value)
+   - Required, max 100 characters, DISABLED by default
+
+3. Button `btnRefresh`
+   - Label: "Refresh", blue, DISABLED by default
+   - To the right of `tbxDefectTitle`
+
+4. Text area `tbxSteps`
+   - Below `btnCreateDefect` / `tbxDefectTitle`
+   - ~110 characters long x 70 characters wide
+   - Placeholder: "Steps to Reproduce" (placeholder is the default value)
+   - Required, max 1000 characters, DISABLED by default
+   - Horizontal and vertical scrollbars appear when enabled and content overflows
+
+5. Radio button group `rdgArea` (below `tbxSteps`; only one selectable at a time; all DISABLED by default)
+   - `rbnFrontend`  — label "Frontend", selected by default, value "frontend"
+   - `rbnBackend`   — label "Backend", value "backend"
+   - `rbnInfrastructure` — label "Infrastructure", value "infrastructure"
+   - `rbnDatabase`  — label "Database", value "database"
+
+6. Right-hand stacked column (each to the right of `tbxSteps`, stacked top to bottom in this
+   order; ALL required, DISABLED by default, placeholder text is the default value):
+   - Dropdown `lstSeverity`   — placeholder "Severity";  options: L1, L2, L3, L4
+   - Dropdown `lstPriority`   — placeholder "Priority";  options: Critical, High, Medium, Low
+   - Edit box `ebxReporter`   — placeholder "Reporter";  max 25 characters
+   - Edit box `ebxAssignee`   — placeholder "Assignee";  max 25 characters
+   - Edit box `ebxBuildVersion` — placeholder "Build Version"
+   - Dropdown `lstStatus`     — placeholder "Status";    options: Open, Closed, Pending
+
+7. Dropdown `lstEnvironment`
+   - To the right of `rbnDatabase` (bottom row)
+   - Placeholder "Environment" (default); options: QA, Dev, Stage, Production
+   - Required, DISABLED by default
+
+## Behavior
+
+- Clicking `btnCreateDefect`: enable `tbxDefectTitle`, `tbxSteps`, `rdgArea`, `lstSeverity`,
+  `lstPriority`, `ebxReporter`, `ebxAssignee`, `ebxBuildVersion`, `lstStatus`,
+  `lstEnvironment`, and `btnRefresh`, and set every one of them to its default value
+  (placeholders shown, `rbnFrontend` selected).
+- Clicking `btnRefresh`: reset all Create Defect fields to their default values (fields stay
+  enabled).
+- The page's EXISTING "Update" button: when the Create Defect fields are enabled, clicking
+  Update submits the form and writes all Create Defect values to the database. Do not create
+  a new Update button.
+- Selecting a radio button sets the area value to its lowercase value listed above.
+
+## Validation
+
+- All fields marked required must be filled (not placeholder/default) before submission.
+- `tbxDefectTitle` max 100 chars; `tbxSteps` max 1000 chars; `ebxReporter`/`ebxAssignee`
+  max 25 chars.
+- Only one `rdgArea` radio button may be selected at a time.
+
+## Database
+
+Extend the existing schema (same table/expansion used by this page) with exactly these
+columns, mapped from the form on submit:
+
+- defectTitle   VARCHAR(100)
+- severity      VARCHAR(30)
+- priority      VARCHAR(10)
+- reporter      VARCHAR(50)
+- assignee      VARCHAR(50)
+- buildVersion  VARCHAR(10)
+- status        VARCHAR(15)
+- environment   VARCHAR(15)
+- Area          VARCHAR(15)
+
+Write the migration/schema change in the same style the project already uses, and follow the
+page's existing component patterns, naming conventions, and styling so the new section looks
+native to the page.

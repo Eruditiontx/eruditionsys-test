@@ -7,6 +7,7 @@ import CaseAttachmentsEditor from './CaseAttachmentsEditor';
 import { updateSteps } from './stepControl';
 import { fetchCreateAttachments, fetchDownloadAttachment, fetchDeleteAttachment } from './attachmentControl';
 import CaseTagsEditor from './CaseTagsEditor';
+import CaseDefectEditor from './CaseDefectEditor';
 import { fetchCase, updateCase, updateTestCaseId, CaseRequestError } from '@/utils/caseControl';
 import { getTestCaseIdError, testCaseIdMaxLength } from '@/utils/testCaseId';
 import { priorities, testTypes, templates } from '@/config/selection';
@@ -18,6 +19,14 @@ import { PriorityMessages } from '@/types/priority';
 import { TestTypeMessages } from '@/types/testType';
 import { logError } from '@/utils/errorHandler';
 import { updateCaseTags } from '@/utils/caseTagsControls';
+import {
+  DefectType,
+  DefectField,
+  defaultDefect,
+  defectOfCase,
+  getMissingDefectFields,
+  withoutDefect,
+} from '@/utils/defect';
 
 const defaultTestCase = {
   id: 0,
@@ -75,6 +84,12 @@ export default function CaseEditor({
   const isProjectDeveloper = tokenContext.isProjectDeveloper(Number(projectId));
   const isIdDirty = (testCase.testCaseId ?? '') !== (savedTestCaseId ?? '');
   const hasUnsavedChanges = isDirty || isIdDirty;
+
+  // The "Create Defect" section. Its fields are locked until "Create Defect" is
+  // pressed; while they are unlocked, Update saves the defect together with the case.
+  const [defect, setDefect] = useState<DefectType>(defaultDefect);
+  const [isDefectEnabled, setIsDefectEnabled] = useState(false);
+  const [invalidDefectFields, setInvalidDefectFields] = useState<DefectField[]>([]);
 
   const router = useRouter();
   useFormGuard(hasUnsavedChanges, messages.areYouSureLeave);
@@ -306,6 +321,7 @@ export default function CaseEditor({
         setIdCounter(maxStepId);
         setTestCase(data);
         setSavedTestCaseId(data.testCaseId ?? null);
+        setDefect(defectOfCase(data));
         if (data.Tags) {
           setSelectedTags(Array.isArray(data.Tags) ? data.Tags : []);
         }
@@ -359,9 +375,28 @@ export default function CaseEditor({
                 }
               }
 
+              if (isDefectEnabled) {
+                const missingFields = getMissingDefectFields(defect);
+                setInvalidDefectFields(missingFields);
+                if (missingFields.length > 0) {
+                  addToast({
+                    title: 'Error',
+                    description: messages.defectFieldsRequired,
+                    color: 'danger',
+                  });
+                  return;
+                }
+              }
+
               setIsUpdating(true);
               try {
-                await updateCase(tokenContext.token.access_token, testCase);
+                // the defect is only written while its fields are unlocked
+                const caseToSave = isDefectEnabled ? { ...testCase, ...defect } : withoutDefect(testCase);
+                await updateCase(tokenContext.token.access_token, caseToSave);
+                if (isDefectEnabled) {
+                  setTestCase((current) => ({ ...current, ...defect }));
+                  setIsDefectEnabled(false);
+                }
                 if (isFirstTestCaseId) {
                   setSavedTestCaseId(testCase.testCaseId as string);
                   setTestCaseIdError('');
@@ -613,6 +648,32 @@ export default function CaseEditor({
             messages={messages}
           />
         )}
+
+        <Divider className="my-6" />
+        <h6 className="font-bold">{messages.createDefect}</h6>
+        <CaseDefectEditor
+          isDisabled={!isProjectDeveloper}
+          isEnabled={isDefectEnabled}
+          defect={defect}
+          invalidFields={invalidDefectFields}
+          onCreate={() => {
+            setDefect(defaultDefect);
+            setInvalidDefectFields([]);
+            setIsDefectEnabled(true);
+            setIsDirty(true);
+          }}
+          onRefresh={() => {
+            setDefect(defaultDefect);
+            setInvalidDefectFields([]);
+          }}
+          onChange={(field, value) => {
+            setDefect((current) => ({ ...current, [field]: value }));
+            setInvalidDefectFields((current) => current.filter((invalidField) => invalidField !== field));
+            setIsDirty(true);
+          }}
+          messages={messages}
+          priorityMessages={priorityMessages}
+        />
       </div>
     </>
   );

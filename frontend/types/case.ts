@@ -1,3 +1,5 @@
+import { DefectField } from '@/utils/defect';
+
 type CaseType = {
   id: number;
   title: string;
@@ -19,7 +21,7 @@ type CaseType = {
     id: number;
     name: string;
   }[];
-};
+} & Partial<Record<DefectField, string | null>>;
 
 type CaseStepType = {
   createdAt?: Date;
@@ -160,6 +162,25 @@ type CaseMessages = {
   testCaseIdTooLong: string;
   testCaseIdTaken: string;
   updatedTestCaseId: string;
+  createDefect: string;
+  refresh: string;
+  defectTitle: string;
+  stepsToReproduce: string;
+  severity: string;
+  reporter: string;
+  assignee: string;
+  buildVersion: string;
+  status: string;
+  environment: string;
+  area: string;
+  areaFrontend: string;
+  areaBackend: string;
+  areaInfrastructure: string;
+  areaDatabase: string;
+  statusOpen: string;
+  statusClosed: string;
+  statusPending: string;
+  defectFieldsRequired: string;
 };
 
 export type { CaseType, StepType, AttachmentType, CasesMessages, CaseMessages };
