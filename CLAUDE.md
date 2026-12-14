@@ -16,7 +16,7 @@ Three separate npm projects, each with its own `package.json` and lockfile. Inst
 Install: `npm install` in the root, `backend/`, and `frontend/` (CI uses `npm ci`).
 
 Development (two servers):
-- Backend: `cd backend && npm run migrate && npm run dev`, listens on port 8001. `dev` runs `tsoa spec-and-routes` first.
+- Backend: `cd backend && npm run migrate && npm run dev`, listens on port 8001. `dev` runs `npm run spec` first, then watches with nodemon (a second nodemon reruns `spec` when `controllers/` or `openapi/` change).
 - Frontend: `cd frontend && npm run dev`, listens on port 8000.
 - Other backend scripts: `npm run seed` (demo data), `npm run drop` (undo all migrations).
 
@@ -26,7 +26,7 @@ Tests:
 - One test by name: `npx vitest run -t "name"` (add a file path to narrow it).
 - Coverage: `npm run coverage`.
 - Backend route tests come in two styles. Older ones mock the models and middleware with `vi.mock` (for example `routes/members/delete.test.js`). Access-control tests run the real middleware against an in-memory SQLite database: `createTestDatabase()` in `backend/testUtils/database.js` applies every migration, `bearerFor(userId)` signs a token, and `testUtils/fixtures.js` builds users, projects and cases. Prefer the second style for anything about permissions or data integrity.
-- E2E (non-Docker): `npx playwright install --with-deps`, then `npm run e2e:dev`. This builds and starts both servers via `playwright.dev.config.ts`. For one spec: `npx playwright test e2e/not-demo-mode.spec.ts --config playwright.dev.config.ts`.
+- E2E (non-Docker): `npx playwright install --with-deps`, then `npm run e2e:dev`. This builds and starts both servers via `playwright.dev.config.ts`, or reuses whatever already listens on 8000/8001 outside CI. It uses `backend/database/database.sqlite`, the same file as `npm run dev`. `first-user-signup.spec.ts` (Chromium only) signs up `user1@example.com` and expects the new project to get ID 1, so it needs an empty database. For one spec: `npx playwright test e2e/not-demo-mode.spec.ts --config playwright.dev.config.ts`.
 - E2E (Docker): `docker-compose up --build`, then `npm run e2e:docker`. It targets `http://localhost:${HOST_PORT:-8000}`. If host port 8000 is taken, start the container with `HOST_PORT=8080 FRONTEND_ORIGIN=http://localhost:8080 docker-compose up --build` and run the tests with the same `HOST_PORT`.
 
 Lint and format:
@@ -42,7 +42,7 @@ Build:
 - `backend/server.ts` builds the Express app and is the only place routes are registered. Every route file default-exports a factory, `export default function (sequelize) { router.get(...); return router; }`, and each is mounted by hand with `app.use('/resource', factory(sequelize))`. Adding an endpoint means adding a file and a mount line in `server.ts`. Nothing is auto-discovered.
 - In every route file `const router = express.Router()` sits at module scope, outside the factory. Calling a factory twice registers its handlers twice on the same router, and the first set wins. A test file must therefore build its app once (`beforeAll`), not per test.
 - Layout: `routes/<resource>/<action>.js` (for example `routes/cases/edit.js`), `models/` (Sequelize models, each defined through `defineX(sequelize, DataTypes)`), `migrations/` and `seeders/` (sequelize-cli), `middleware/`, and `config/`.
-- tsoa is used only for `controllers/` (currently `HealthController` and `IndexController`). `tsoa spec-and-routes` generates `backend/routes.ts`, which `server.ts` imports, and `public/swagger.json`, which serves `/api-docs`. Both are generated, so run `tsoa spec-and-routes` (or `npm run build`) before a server can start from a clean checkout.
+- tsoa is used only for `controllers/` (currently `HealthController` and `IndexController`). `tsoa spec-and-routes` generates `backend/routes.ts`, which `server.ts` imports, and `public/swagger.json`, which serves `/api-docs`. Both are generated and gitignored, so run `npm run spec` (or `npm run build`) in `backend/` before a server can start from a clean checkout. The unit tests do not need them.
 - The Express routers in `routes/` are documented by hand in `backend/openapi/<resource>.js` (plain objects with `paths`, `components`, `tags`, listed in `openapi/index.js`). `npm run spec` runs tsoa and then `scripts/mergeOpenapi.js`, which merges those fragments into `public/swagger.json`. `scripts/mergeOpenapi.test.js` reads the mounts from `server.ts` and fails when the fragments and the mounted routes disagree, so a new or changed endpoint needs its fragment updated. Fragments describe what the handlers do today, including error bodies; keep them in step when behavior changes.
 - Authorization is middleware, built by factories that take `sequelize`:
   - `middleware/auth.js`: `verifySignedIn` (JWT Bearer token from the `Authorization` header, sets `req.userId`) and `verifyAdmin` (global role).
@@ -54,7 +54,10 @@ Build:
 - Enum-like columns (priority, type, run status, and so on) are stored as integer indexes too. The label arrays are in `backend/config/enums.js` and must stay in the same order as `frontend/config/selection.ts`.
 - Schema changes need both a migration in `migrations/` and the matching field in `models/`. There is no `sync()`; tests and production both build the schema from the migrations.
 - A case has a user-assigned `testCaseId` (for example `LOGIN-001`), unique per project and nullable for cases that were never saved from the case page. The rules are in `backend/config/testCaseId.js` and are duplicated in `frontend/utils/testCaseId.ts`; change both together. `PUT /cases/:caseId` sets it only while the case has none, and `PUT /cases/:caseId/testcaseid` is the only way to change it afterwards.
+- The "Create Defect" section of the case page stores one defect per case in nullable columns of `cases` (`defectTitle`, `defectSteps`, `severity`, `defectPriority`, `reporter`, `assignee`, `buildVersion`, `status`, `environment`, `area`). `PUT /cases/:caseId` saves them all together or not at all, and clones start without a defect. The rules and option lists are in `backend/config/defect.js` and duplicated in `frontend/utils/defect.ts`; change both together.
 - Backend config is read from environment variables in `config/config.js`. `DATABASE_PATH` controls the SQLite file, and the default `SECRET_KEY` is a development placeholder. OIDC sign-in (`routes/users/oidc.js`, mounted before the other `/users` routes) is enabled by `OIDC_ISSUER`, `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`; see `docs/docs/getstarted/oidc.md`.
+- Env files: `npm run dev` and `npm start` load `backend/.env` if it exists. The root `.env` (gitignored) is read only by docker-compose. `frontend/.env` can set `NEXT_PUBLIC_IS_DEMO=true`, which switches the UI to demo mode; that is separate from the backend's `IS_DEMO`, which only seeds data.
+- The first user to sign up becomes the administrator; everyone after that gets the `user` role.
 - Global rate limit: 1000 requests per hour per IP, applied to every route.
 
 ## Frontend architecture
@@ -63,6 +66,7 @@ Build:
 - Data access is in per-feature modules, for example `frontend/utils/*Control.ts` and `app/.../projects/[projectId]/members/membersControl.ts`. They call the backend with `fetch` and a token from `frontend/utils/token.ts` (`TokenProvider.tsx`). The API origin comes from `frontend/config/config.ts`: on the client it is `NEXT_PUBLIC_BACKEND_ORIGIN` or the relative `/api`, and during SSR in production it is `localhost:$PORT$API_PATH`.
 - UI strings are in `frontend/messages/*.json`. `messages/strings.test.ts` requires every locale to have exactly the same keys as `en.json`, so a new string must be added to all five files.
 - Frontend tests are colocated with their source (`*.test.ts`). The root Vitest config maps `@` to `frontend/`.
+- The case page is `projects/[projectId]/folders/[folderId]/cases/[caseId]/CaseEditor.tsx`. Its single Update button sends the whole `CaseType` object with `updateCase` (`PUT /cases/:caseId`), then saves steps and tags through their own endpoints; attachments upload on their own. A new case field therefore touches the migration, `models/cases.js`, `editableFields` in `routes/cases/edit.js`, `openapi/cases.js` and `openapi/components.js`, `frontend/types/case.ts`, `CaseEditor.tsx`, and all five message files. `routes/cases/clone.js` and `routes/folders/clone.js` copy every case column except the ones they reset, so check them too.
 
 ## Production and Docker
 
@@ -73,6 +77,8 @@ Build:
 
 ## CI
 
-`.github/workflows/ci.yml` runs on push and PR to `main`/`develop`: root `format:check`, `lint`, and `test`, then a frontend build. `e2e.yml` runs Playwright against Docker and against the dev servers, on PRs only. Run `npm run format:check` and `npm run lint` before committing, since CI fails on either.
+`.github/workflows/ci.yml` (Node 20) runs on push and PR to `main`/`develop`: root `format:check`, `lint`, and `test`, then a frontend build. `e2e.yml` runs Playwright against Docker and against the dev servers, on PRs only. Run `npm run format:check` and `npm run lint` before committing, since CI fails on either.
+
+`prompts/` holds feature request specs written for Claude (plain text, not code). They refer to the live deployment, which is served under the `/test` sub-path (`BASE_PATH=/test`), so a URL such as `/test/en/projects/2/folders/34/cases/3185` maps to the case page above.
 
 `CONTRIBUTING.md` is inherited from upstream (kimatata/unittcms) and says to branch from `develop`. This fork has no `develop` branch: feature branches are cut from `main` and merged back by pull request.
