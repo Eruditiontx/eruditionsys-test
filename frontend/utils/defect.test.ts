@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { defaultDefect, defectOfCase, getMissingDefectFields, withoutDefect } from './defect';
+import { defaultDefect, defectOfCase, defectTitleOfCase, getMissingDefectFields, withoutDefect } from './defect';
 
 const defect = {
   defectTitle: 'Login button does nothing',
@@ -41,6 +41,13 @@ describe('defect', () => {
   it('reads the defect of a case, or the defaults when it has none', () => {
     expect(defectOfCase({ id: 1, title: 'case', ...defect } as object)).toEqual(defect);
     expect(defectOfCase({ defectTitle: null, area: null })).toEqual(defaultDefect);
+  });
+
+  it('builds the title of a run defect from the case, whatever its length', () => {
+    expect(defectTitleOfCase({ id: 3114, testCaseId: 'REG-01', title: 'Login works' })).toBe(
+      '#3114 REG-01 Login works'
+    );
+    expect(defectTitleOfCase({ id: 7, testCaseId: null, title: 'x'.repeat(255) })).toBe(`#7 ${'x'.repeat(255)}`);
   });
 
   it('removes only the defect values from a case', () => {

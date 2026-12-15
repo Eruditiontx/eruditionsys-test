@@ -50,9 +50,9 @@ function defineCase(sequelize, DataTypes) {
       type: DataTypes.STRING(12),
       allowNull: true,
     },
-    // the "Create Defect" section of the case page; all null until a defect is saved (config/defect.js)
+    // the "Create Defect" section of the case page and tab of a run; all null until a defect is saved (config/defect.js)
     defectTitle: {
-      type: DataTypes.STRING(100),
+      type: DataTypes.TEXT,
       allowNull: true,
     },
     defectSteps: {

@@ -3,6 +3,7 @@ import { useEffect, useState, useContext } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Tabs, Tab } from '@heroui/react';
 import CaseDetail from './CaseDetail';
+import RunCaseDefect from './RunCaseDefect';
 import Comments from '@/components/Comments';
 import History from '@/components/History';
 import { TokenContext } from '@/utils/TokenProvider';
@@ -49,6 +50,8 @@ export default function TestCaseDetailPane({
       setSelectedTab('comments');
     } else if (tab === 'history') {
       setSelectedTab('history');
+    } else if (tab === 'createDefect') {
+      setSelectedTab('createDefect');
     } else {
       setSelectedTab('caseDetail');
     }
@@ -115,6 +118,9 @@ export default function TestCaseDetailPane({
           </Tab>
           <Tab key="history" title={messages.history}>
             <History />
+          </Tab>
+          <Tab key="createDefect" title={messages.createDefect}>
+            <RunCaseDefect testCase={testCase} messages={messages} priorityMessages={priorityMessages} />
           </Tab>
         </Tabs>
       </div>

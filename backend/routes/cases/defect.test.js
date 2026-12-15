@@ -53,6 +53,13 @@ describe('defect of a case', () => {
     expect(await stored()).toMatchObject({ title: 'renamed', priority: 0, ...defect });
   });
 
+  it('saves a title of any length without cutting it', async () => {
+    const defectTitle = `#${own.testCase.id} LOGIN-001 ${'x'.repeat(500)}`;
+    const res = await updateCase({ ...defect, defectTitle });
+    expect(res.status).toBe(200);
+    expect((await stored()).defectTitle).toBe(defectTitle);
+  });
+
   it('leaves the defect alone when the body has no defect values', async () => {
     await updateCase(defect);
     const nulls = Object.fromEntries(Object.keys(defect).map((name) => [name, null]));
@@ -64,7 +71,6 @@ describe('defect of a case', () => {
   it.each([
     [{ defectTitle: undefined }, 'Defect title is required'],
     [{ defectSteps: '   ' }, 'Steps to reproduce is required'],
-    [{ defectTitle: 'x'.repeat(101) }, 'Defect title must be at most 100 characters'],
     [{ defectSteps: 'x'.repeat(1001) }, 'Steps to reproduce must be at most 1000 characters'],
     [{ reporter: 'x'.repeat(26) }, 'Reporter must be at most 25 characters'],
     [{ assignee: 'x'.repeat(26) }, 'Assignee must be at most 25 characters'],
