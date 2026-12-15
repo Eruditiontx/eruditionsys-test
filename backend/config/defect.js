@@ -1,4 +1,4 @@
-// The "Create Defect" section of the case page. Its values are stored on the case.
+// The "Create Defect" section of the case page and tab of a run. Its values are stored on the case.
 // The same rules are in frontend/utils/defect.ts; change both together.
 export const defectSeverities = ['L1', 'L2', 'L3', 'L4'];
 export const defectPriorities = ['Critical', 'High', 'Medium', 'Low'];
@@ -6,9 +6,10 @@ export const defectStatuses = ['Open', 'Closed', 'Pending'];
 export const defectEnvironments = ['QA', 'Dev', 'Stage', 'Production'];
 export const defectAreas = ['frontend', 'backend', 'infrastructure', 'database'];
 
-// Every field is required. A field has either a maximum length or a list of allowed values.
+// Every field is required. A field has a maximum length or a list of allowed values, except the
+// title: the "Create Defect" tab of a run fills it with the ID and title of the case, at any length.
 export const defectFields = [
-  { name: 'defectTitle', label: 'Defect title', maxLength: 100 },
+  { name: 'defectTitle', label: 'Defect title' },
   { name: 'defectSteps', label: 'Steps to reproduce', maxLength: 1000 },
   { name: 'severity', label: 'Severity', options: defectSeverities },
   { name: 'defectPriority', label: 'Priority', options: defectPriorities },

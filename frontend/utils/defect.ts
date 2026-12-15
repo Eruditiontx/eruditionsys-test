@@ -1,4 +1,4 @@
-// The "Create Defect" section of the case page, with the same rules as the backend
+// The "Create Defect" section of the case page and tab of a run, with the same rules as the backend
 // (backend/config/defect.js). Change both together.
 export const defectSeverities = ['L1', 'L2', 'L3', 'L4'];
 export const defectPriorities = ['Critical', 'High', 'Medium', 'Low'];
@@ -7,6 +7,7 @@ export const defectEnvironments = ['QA', 'Dev', 'Stage', 'Production'];
 export const defectAreas = ['frontend', 'backend', 'infrastructure', 'database'];
 
 export const defectMaxLengths = {
+  // of the title box of the case page only: the backend has no limit, and a run fills in a longer title
   defectTitle: 100,
   defectSteps: 1000,
   reporter: 25,
@@ -42,6 +43,14 @@ export const defaultDefect: DefectType = {
   environment: '',
   area: 'frontend',
 };
+
+/**
+ * The title of a defect created from a run: the ID, test case ID and title of its case,
+ * for example "#3114 REG-01 Login works". It has no maximum length.
+ */
+export function defectTitleOfCase(testCase: { id: number; testCaseId?: string | null; title: string }): string {
+  return [`#${testCase.id}`, testCase.testCaseId, testCase.title].filter(Boolean).join(' ');
+}
 
 const defectFieldNames = Object.keys(defaultDefect) as DefectField[];
 

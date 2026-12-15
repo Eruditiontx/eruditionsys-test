@@ -115,6 +115,30 @@ type RunDetailMessages = {
   caseDetail: string;
   comments: string;
   history: string;
+  createDefect: string;
+  stepsToReproduce: string;
+  remainingCharacters: string;
+  area: string;
+  areaFrontend: string;
+  areaBackend: string;
+  areaInfrastructure: string;
+  areaDatabase: string;
+  severity: string;
+  reporter: string;
+  assignee: string;
+  buildVersion: string;
+  status: string;
+  statusOpen: string;
+  statusClosed: string;
+  statusPending: string;
+  environment: string;
+  submit: string;
+  refresh: string;
+  defectFieldsRequired: string;
+  defectSaved: string;
+  defectSaveFailed: string;
+  defectNotAllowed: string;
+  defectNeedsTestCaseId: string;
 };
 
 export type {

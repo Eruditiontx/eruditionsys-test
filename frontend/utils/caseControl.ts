@@ -125,7 +125,7 @@ async function createCase(jwt: string, folderId: string, title: string, descript
   }
 }
 
-async function updateCase(jwt: string, updateCaseData: CaseType) {
+async function updateCase(jwt: string, updateCaseData: Pick<CaseType, 'id'> & Partial<CaseType>) {
   const fetchOptions = {
     method: 'PUT',
     headers: {

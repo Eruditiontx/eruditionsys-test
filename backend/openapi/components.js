@@ -11,13 +11,17 @@ import { roles, memberRoles } from '../routes/users/authSettings.js';
 import { defectFields } from '../config/defect.js';
 import { indexEnum, integer, nullable, object, ref, string, textMessage } from './helpers.js';
 
-// The "Create Defect" values of a case: text with a maximum length, or one of a list of labels.
+// The "Create Defect" values of a case: text (with a maximum length, except the title), or one of a list of labels.
 export const defectProperties = Object.fromEntries(
   defectFields.map((field) => [
     field.name,
     field.options
       ? { type: 'string', enum: field.options, description: `${field.label} of the defect.` }
-      : { type: 'string', maxLength: field.maxLength, description: `${field.label} of the defect.` },
+      : {
+          type: 'string',
+          ...(field.maxLength ? { maxLength: field.maxLength } : {}),
+          description: `${field.label} of the defect.`,
+        },
   ])
 );
 
@@ -121,7 +125,7 @@ export default {
               'User-supplied ID, unique in the project, with no spaces and at least one `-`. Null until it is first saved.',
             example: 'LOGIN-001',
           },
-          // null until a defect is saved from the case page
+          // null until a defect is saved from the case page or from a run
           ...Object.fromEntries(Object.entries(defectProperties).map(([name, schema]) => [name, nullable(schema)])),
           ...timestamps,
         },
