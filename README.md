@@ -58,6 +58,24 @@ SECRET_KEY=<output of: openssl rand -hex 32>
 
 The reverse proxy must forward `/test` and `/test/...` to the container without stripping the prefix, and must not redirect `/test` to `/test/`. With OIDC, register the redirect URI as `https://example.com/test/api/users/oidc/callback`.
 
+### Updating a running deployment
+
+Pages and the API are compiled into the image, so `docker restart` does not pick up code changes. Rebuild, then recreate the container:
+
+```bash
+docker-compose build
+docker-compose down
+docker-compose up -d
+```
+
+The `down` step is needed with docker-compose 1.29: without it, `up -d` stops the old container and then fails with `KeyError: 'ContainerConfig'`, leaving the app offline. `down` removes only the container. The database volume (`db-data`), attachments and avatars are kept, and pending migrations run when the new container starts. Do not pass `-v`, which deletes the database volume.
+
+To back up the database first:
+
+```bash
+docker cp eruditionsys-test_unittcms_1:/app/backend/database/database.sqlite ./database-backup.sqlite
+```
+
 [Looking for a non-Docker way?](https://eruditiontx.github.io/eruditionsys-test/docs/getstarted/from-source)
 
 ## Why EruditionSys TCMS
