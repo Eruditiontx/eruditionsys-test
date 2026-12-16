@@ -91,6 +91,7 @@ describe('defects', () => {
             id: defect.id,
             caseId: own.testCase.id,
             caseTitle: 'Login works',
+            defectTitle: 'Login button does nothing',
             reporter: 'Ada Lovelace',
             assignee: 'Grace Hopper',
             status: 'Open',
@@ -100,6 +101,25 @@ describe('defects', () => {
         page: 1,
         pageSize: 24,
       });
+    });
+
+    it('gives every row the title of its own defect, however long', async () => {
+      const longTitle = 'Checkout fails '.repeat(40).trim();
+      const first = await createDefect(models, own.testCase, { defectTitle: 'Login button does nothing' });
+      const second = await createDefect(models, own.testCase, { defectTitle: longTitle });
+      const res = await list();
+      expect(res.body.defects.map(({ id, defectTitle }) => ({ id, defectTitle }))).toEqual([
+        { id: first.id, defectTitle: 'Login button does nothing' },
+        { id: second.id, defectTitle: longTitle },
+      ]);
+    });
+
+    it('keeps the defect title on a filtered search', async () => {
+      await createDefect(models, own.testCase, { defectTitle: 'Open one', status: 'Open' });
+      const closed = await createDefect(models, own.testCase, { defectTitle: 'Closed one', status: 'Closed' });
+      const res = await list({ status: 'closed' });
+      expect(res.body.defects).toHaveLength(1);
+      expect(res.body.defects[0]).toMatchObject({ id: closed.id, defectTitle: 'Closed one' });
     });
 
     it('lists only the defects of the test case that was asked for', async () => {
@@ -358,6 +378,13 @@ describe('defects', () => {
 
     const update = (body, user = owner) => as(user, request(app).put(`/defects/${defect.id}`)).send(body);
     const stored = async () => (await models.Defect.findByPk(defect.id)).get({ plain: true });
+
+    it('shows a changed defect title in the list', async () => {
+      await update({ ...values, defectTitle: 'Login button is dead' });
+      const res = await list();
+      expect(res.body.defects).toHaveLength(1);
+      expect(res.body.defects[0]).toMatchObject({ id: defect.id, defectTitle: 'Login button is dead' });
+    });
 
     it('saves every value of the defect', async () => {
       const res = await update(changed);

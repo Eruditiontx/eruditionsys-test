@@ -198,6 +198,7 @@ test.describe('List Defects', () => {
       'Test Case Id',
       'Defect Id',
       'Test Case Title',
+      'Defect Title',
       'Reporter',
       'Assignee',
       'Status',
@@ -206,9 +207,10 @@ test.describe('List Defects', () => {
     const firstRow = rows(page).first().locator('td');
     await expect(firstRow.nth(0)).toHaveText(String(data.caseId));
     await expect(firstRow.nth(2)).toHaveText(data.caseTitle);
-    await expect(firstRow.nth(3)).toHaveText('Ada Lovelace');
-    await expect(firstRow.nth(4)).toHaveText('Grace Hopper');
-    await expect(firstRow.nth(5)).toHaveText('Open');
+    await expect(firstRow.nth(3)).toHaveText(defect.defectTitle);
+    await expect(firstRow.nth(4)).toHaveText('Ada Lovelace');
+    await expect(firstRow.nth(5)).toHaveText('Grace Hopper');
+    await expect(firstRow.nth(6)).toHaveText('Open');
     await expect(page.locator('#lblPage')).toHaveText('1 / 2');
     await expectPagination(page, { back: false, forward: true });
     await page.screenshot({ path: `${screenshotDir}/list-defects.png`, fullPage: true });
@@ -297,6 +299,7 @@ test.describe('List Defects', () => {
       await page.screenshot({ path: `${screenshotDir}/update-defect.png`, fullPage: true });
       await expect(page.getByRole('radio')).toHaveCount(5);
 
+      await page.locator('#tbxDefectTitle').fill('Login button is dead');
       await page.locator('#tbxAssignee').fill('Margaret Hamilton');
       await page.getByRole('radio', { name: 'Other' }).check({ force: true });
       await page.locator('#btnUpdate').click();
@@ -306,7 +309,9 @@ test.describe('List Defects', () => {
       await page.waitForURL(`**${listUrl()}?**`);
       await expect(page.locator('#tbxReporter')).toHaveValue('zed shaw');
       await expect(rows(page)).toHaveCount(1);
-      await expect(rows(page).first().locator('td').nth(4)).toHaveText('Margaret Hamilton');
+      // the Defect Title column shows the title that was just saved
+      await expect(rows(page).first().locator('td').nth(3)).toHaveText('Login button is dead');
+      await expect(rows(page).first().locator('td').nth(5)).toHaveText('Margaret Hamilton');
 
       // the area was saved too
       await rows(page).first().getByRole('link').click();

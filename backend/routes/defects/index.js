@@ -88,6 +88,7 @@ export default function (sequelize) {
           id: defect.id,
           caseId: defect.caseId,
           caseTitle: defect.Case.title,
+          defectTitle: defect.defectTitle,
           reporter: defect.reporter,
           assignee: defect.assignee,
           status: defect.status,

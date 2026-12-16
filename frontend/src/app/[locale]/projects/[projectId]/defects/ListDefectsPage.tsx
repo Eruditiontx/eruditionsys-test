@@ -206,6 +206,7 @@ export default function ListDefectsPage({ projectId, locale, initialQuery, messa
     { uid: 'caseId', name: messages.testCaseId },
     { uid: 'id', name: messages.defectId },
     { uid: 'caseTitle', name: messages.testCaseTitle },
+    { uid: 'defectTitle', name: messages.defectTitle },
     { uid: 'reporter', name: messages.reporter },
     { uid: 'assignee', name: messages.assignee },
     { uid: 'status', name: messages.status },
@@ -262,6 +263,12 @@ export default function ListDefectsPage({ projectId, locale, initialQuery, messa
                 >
                   {defect.caseTitle}
                 </Link>
+              </TableCell>
+              <TableCell>
+                {/* a title has no maximum length: one line in the table, the whole text on hover */}
+                <span className="block max-w-64 truncate" title={defect.defectTitle}>
+                  {defect.defectTitle}
+                </span>
               </TableCell>
               <TableCell>{defect.reporter}</TableCell>
               <TableCell>{defect.assignee}</TableCell>

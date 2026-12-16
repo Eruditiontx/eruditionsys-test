@@ -5,6 +5,7 @@ export type DefectListRowType = {
   id: number;
   caseId: number;
   caseTitle: string;
+  defectTitle: string;
   reporter: string;
   assignee: string;
   status: string;
