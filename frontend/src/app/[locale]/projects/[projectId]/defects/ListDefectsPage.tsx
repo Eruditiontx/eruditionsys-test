@@ -154,7 +154,7 @@ export default function ListDefectsPage({ projectId, locale, initialQuery, messa
       inputMode="numeric"
       variant="bordered"
       aria-label={placeholder}
-      placeholder={placeholder}
+      placeholder={isRequired ? `${placeholder} *` : placeholder}
       isRequired={isRequired}
       maxLength={defectFilterMaxLengths[name]}
       value={filters[name]}
