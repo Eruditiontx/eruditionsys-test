@@ -1,18 +1,19 @@
-// The "Create Defect" section of the case page and tab of a run, with the same rules as the backend
+// The values of a defect, as the "Create Defect" section of the case page, the "Create Defect" tab of
+// a run and the Update Defect page edit them, with the same rules as the backend
 // (backend/config/defect.js). Change both together.
 export const defectSeverities = ['L1', 'L2', 'L3', 'L4'];
 export const defectPriorities = ['Critical', 'High', 'Medium', 'Low'];
 export const defectStatuses = ['Open', 'Closed', 'Pending'];
 export const defectEnvironments = ['QA', 'Dev', 'Stage', 'Production'];
-export const defectAreas = ['frontend', 'backend', 'infrastructure', 'database'];
+export const defectAreas = ['frontend', 'backend', 'infrastructure', 'database', 'other'];
 
 export const defectMaxLengths = {
   // of the title box of the case page only: the backend has no limit, and a run fills in a longer title
   defectTitle: 100,
   defectSteps: 1000,
-  reporter: 25,
-  assignee: 25,
-  buildVersion: 10,
+  reporter: 40,
+  assignee: 40,
+  buildVersion: 15,
 };
 
 export type DefectType = {

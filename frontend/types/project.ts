@@ -46,4 +46,5 @@ export type ProjectMessages = {
   testRuns: string;
   members: string;
   settings: string;
+  listDefects: string;
 };

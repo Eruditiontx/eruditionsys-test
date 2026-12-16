@@ -177,6 +177,7 @@ type CaseMessages = {
   areaBackend: string;
   areaInfrastructure: string;
   areaDatabase: string;
+  areaOther: string;
   statusOpen: string;
   statusClosed: string;
   statusPending: string;

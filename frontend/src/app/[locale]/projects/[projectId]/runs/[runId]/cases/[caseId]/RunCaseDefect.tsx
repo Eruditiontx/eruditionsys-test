@@ -3,7 +3,7 @@
 import { useContext, useState } from 'react';
 import { Button, Input, Radio, RadioGroup, Select, SelectItem, Textarea, addToast } from '@heroui/react';
 import { TokenContext } from '@/utils/TokenProvider';
-import { CaseRequestError, updateCase } from '@/utils/caseControl';
+import { DefectRequestError, createDefect } from '@/utils/defectsControl';
 import { logError } from '@/utils/errorHandler';
 import {
   DefectType,
@@ -29,9 +29,9 @@ type Props = {
 };
 
 /**
- * The "Create Defect" tab of a case in a run. It saves the defect of the case through
- * PUT /cases/:caseId, like the "Create Defect" section of the case page, but the title
- * is not typed: it is always the ID and title of the case.
+ * The "Create Defect" tab of a case in a run. Each submit adds a defect to the case through
+ * POST /defects; the List Defects page finds them again. The title is not typed: it is
+ * always the ID and title of the case.
  */
 export default function RunCaseDefect({ testCase, messages, priorityMessages }: Props) {
   const context = useContext(TokenContext);
@@ -63,16 +63,16 @@ export default function RunCaseDefect({ testCase, messages, priorityMessages }: 
 
     setIsSubmitting(true);
     try {
-      await updateCase(context.token.access_token, { id: testCase.id, ...defectToSave });
+      await createDefect(context.token.access_token, testCase.id, defectToSave);
       addToast({ title: 'Success', color: 'success', description: messages.defectSaved });
     } catch (error) {
       logError('Error saving defect', error);
-      const status = error instanceof CaseRequestError ? error.status : 0;
+      const status = error instanceof DefectRequestError ? error.status : 0;
       let description = messages.defectSaveFailed;
       if (status === 403) {
         description = messages.defectNotAllowed;
       } else if (status === 400 && !testCase.testCaseId) {
-        // the backend saves nothing on a case until it has a test case ID
+        // the backend takes no defect for a case until it has a test case ID
         description = messages.defectNeedsTestCaseId;
       }
       addToast({ title: 'Error', color: 'danger', description });
@@ -86,6 +86,7 @@ export default function RunCaseDefect({ testCase, messages, priorityMessages }: 
     backend: messages.areaBackend,
     infrastructure: messages.areaInfrastructure,
     database: messages.areaDatabase,
+    other: messages.areaOther,
   };
   const statusLabels: Record<string, string> = {
     Open: messages.statusOpen,

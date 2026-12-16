@@ -11,6 +11,8 @@ import defineTag from '../models/tags.js';
 import defineCaseTag from '../models/caseTags.js';
 import defineRun from '../models/runs.js';
 import defineRunCase from '../models/runCases.js';
+import defineDefect from '../models/defects.js';
+import defineDefectOption from '../models/defectOptions.js';
 
 let userCount = 0;
 
@@ -27,6 +29,8 @@ export function defineModels(sequelize) {
     CaseTag: defineCaseTag(sequelize, DataTypes),
     Run: defineRun(sequelize, DataTypes),
     RunCase: defineRunCase(sequelize, DataTypes),
+    Defect: defineDefect(sequelize, DataTypes),
+    DefectOption: defineDefectOption(sequelize, DataTypes),
   };
 }
 
@@ -44,6 +48,24 @@ export function createCase(models, folder, title = 'case') {
     automationStatus: 0,
     template: 0,
     folderId: folder.id,
+  });
+}
+
+/** A valid defect of the case; `values` replace the defaults. */
+export function createDefect(models, testCase, values = {}) {
+  return models.Defect.create({
+    caseId: testCase.id,
+    defectTitle: 'defect',
+    defectSteps: 'steps',
+    severity: 'L2',
+    defectPriority: 'High',
+    reporter: 'Ada',
+    assignee: 'Grace',
+    buildVersion: '1.4.2',
+    status: 'Open',
+    environment: 'QA',
+    area: 'frontend',
+    ...values,
   });
 }
 

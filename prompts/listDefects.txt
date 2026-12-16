@@ -1,0 +1,122 @@
+# TCMS — List Defects Feature
+
+## Context & ground rules
+
+You are working in the existing TCMS repository. Before writing any code:
+
+1. Inspect the repo and identify: the framework and language in use, the shared left-navigation component, the routing pattern, the database access layer, and the existing SQLite `defects` table schema (a defects table already exists).
+2. Follow the repo's existing conventions for naming, file layout, styling, DB access, and tests. Do not introduce new frameworks or libraries.
+3. Map the fields below to the existing defects table columns. If a required field (e.g., severity, environment) has no column, add a migration following the repo's existing migration conventions.
+4. Present a short implementation plan (files to add/change, schema mapping, any gaps found) and wait for approval before coding.
+
+All database queries must be parameterized (no string-built SQL). All text matching in filters is case-insensitive.
+
+---
+
+## 1. Navigation
+
+- In the TCMS left navigation bar, on every page that has navigation links, add a link **"List Defects"** as the **last** link. Use the shared nav component so it appears everywhere automatically.
+- Clicking "List Defects" displays the **List Defects** page.
+
+---
+
+## 2. List Defects page
+
+### Filter controls
+
+| Control | Type | Placeholder | Max | Min | Required | Notes |
+|---|---|---|---|---|---|---|
+| `tbxTestCaseId` | Editbox | Test Case Id | 10 | 1 | **Yes** | Numeric only. No pre-query. |
+| `tbxDefectId` | Editbox | Defect Id | 10 | 1 | No | Numeric only — this is the defect's database row id. No pre-query. |
+| `lstArea` | Dropdown | Area (selected by default) | — | — | No | Single-select. Loaded from DB query on page display. Items: Frontend, Backend, Infrastructure, Database, Other. |
+| `tbxBuildVersion` | Editbox | Build Version | 15 | 1 | No | Case-insensitive. No pre-query. |
+| `lstPriority` | Dropdown | Priority (selected by default) | — | — | No | Single-select. Loaded from DB query on page display. Items: P1, P2, P3, P4. |
+| `tbxReporter` | Editbox | Reporter | 40 | 1 | No | Reporter name. Case-insensitive. No pre-query. |
+| `tbxAssignee` | Editbox | Assignee | 40 | 1 | No | Assignee name. Case-insensitive. No pre-query. |
+| `lstStatus` | Dropdown | Status (selected by default) | — | — | No | Single-select. Loaded from DB query on page display. Items: Open, Closed, Pending. |
+
+All controls are enabled. Dropdown lists are loaded from the database each time the page is displayed; seed lookup tables with the listed values if they do not already exist.
+
+### Search / Reset buttons
+
+- **Initial state:** Search and Reset are both **disabled**.
+- When `tbxTestCaseId` has a value, Search and Reset become **enabled**. If `tbxTestCaseId` is cleared, both become **disabled** again.
+- **Search:** build and execute a parameterized query from Test Case Id (required) combined with any of the optional filters the user entered or selected. A field left at its placeholder/empty state defaults to null and is excluded from the query. Results populate the Defects table.
+- **Reset:**
+  - All table pages/results are deleted.
+  - All editboxes are cleared and returned to their placeholder text.
+  - All dropdowns are cleared and returned to their placeholder text.
+  - Search and Reset are disabled.
+- **X (close):** closes the List Defects page and displays the previous page.
+
+### Defects table
+
+- 6 columns: **Test Case Id | Defect Id | Test Case Title | Reporter | Assignee | Status**
+- Row values align with their column headers.
+- Maximum **24 rows per page**, with pagination.
+- If the query returns no records, display the message: **"No Records Found Matching Your Filter"**.
+- Pagination controls:
+  - `<<` (first page) — enabled on page 2 or later; goes to page 1.
+  - `<` (previous page) — enabled on page 2 or later; goes to the previous page.
+  - `>` (next page) — enabled when not on the last page; goes to the next page.
+  - `>>` (last page) — enabled when not on the last page; goes to the last page.
+- Every **Test Case Title** value is a link. Clicking it queries that defect record from the database and displays it in the **Update Defect** page.
+
+---
+
+## 3. Update Defect page
+
+Displays the defect record selected from the List Defects table, with all fields populated from the database and editable.
+
+Fields (match to existing defect schema; add migrations only where a column is missing):
+
+- **Defect Title** — editbox.
+- **Steps to Reproduce** — multi-line textarea.
+- **Severity** — dropdown, DB-loaded. Values: Critical, High, Medium, Low. *(Adjust to match existing data if the table already stores severity values.)*
+- **Priority** — dropdown, DB-loaded. Values: P1, P2, P3, P4.
+- **Reporter** — editbox, max 40 chars.
+- **Assignee** — editbox, max 40 chars.
+- **Build Version** — editbox, max 15 chars.
+- **Status** — dropdown, DB-loaded. Values: Open, Closed, Pending.
+- **Environment** — dropdown, DB-loaded. Values: Dev, QA, Staging, Production. *(Adjust to match existing data if applicable.)*
+- **Area** — radio button group, single selection: Frontend, Backend, Infrastructure, Database, Other.
+
+Buttons:
+
+- **Update:** saves all field changes to the record in the database, then shows confirmation per existing repo convention.
+- **Delete:** displays the **Continue Deletion** dialog (no change to the record yet).
+- **Cancel:** closes the Update Defect page and returns to the List Defects page with the same results still displayed.
+- **X (close):** closes the page and displays the previous page (List Defects, results preserved).
+
+---
+
+## 4. Continue Deletion dialog
+
+Displayed when the user clicks **Delete** on the Update Defect page.
+
+- **Delete:**
+  - The record is deleted from the database.
+  - A popup message **"Record Deleted Successfully"** is displayed for 3 seconds.
+  - The user is returned to the List Defects page with the table refreshed (the deleted row is gone).
+- **Cancel:**
+  - The dialog closes.
+  - The Update Defect page is displayed again with the same record, unchanged.
+- **X (close):** same as Cancel — close the dialog, return to Update Defect, no change to the record.
+
+---
+
+## 5. Acceptance checks
+
+Write tests following the repo's existing test conventions, covering at minimum:
+
+1. "List Defects" appears as the last left-nav link on every page with nav links.
+2. Search/Reset disabled initially; enabled when Test Case Id entered; disabled again when cleared.
+3. Query combines required Test Case Id with each optional filter, and excludes null/placeholder filters.
+4. Case-insensitive matching on text filters.
+5. "No Records Found Matching Your Filter" shown for empty result sets.
+6. Pagination: 24 rows per page; `<<`/`<` enabled only on page 2+; `>`/`>>` enabled only when not on the last page.
+7. Reset clears all fields, dropdowns, results, and disables both buttons.
+8. Test Case Title link opens Update Defect with the correct record loaded.
+9. Update persists edits; Delete → Continue Deletion → Delete removes the record, shows the 3-second popup, and refreshes List Defects; Continue Deletion → Cancel returns to Update Defect unchanged.
+10. Numeric-only validation on Test Case Id and Defect Id.
+
