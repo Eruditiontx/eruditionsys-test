@@ -148,7 +148,7 @@ test.describe('List Defects', () => {
 
   test('Search and Reset follow the Test Case Id box, which takes digits only', async ({ page }) => {
     await page.goto(listUrl());
-    await expect(page.locator('#tbxTestCaseId')).toHaveAttribute('placeholder', 'Test Case Id');
+    await expect(page.locator('#tbxTestCaseId')).toHaveAttribute('placeholder', 'Test Case Id *');
     await expect(searchButton(page)).toBeDisabled();
     await expect(resetButton(page)).toBeDisabled();
 
