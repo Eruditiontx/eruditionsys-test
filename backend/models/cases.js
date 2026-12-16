@@ -50,48 +50,6 @@ function defineCase(sequelize, DataTypes) {
       type: DataTypes.STRING(12),
       allowNull: true,
     },
-    // the "Create Defect" section of the case page and tab of a run; all null until a defect is saved (config/defect.js)
-    defectTitle: {
-      type: DataTypes.TEXT,
-      allowNull: true,
-    },
-    defectSteps: {
-      type: DataTypes.STRING(1000),
-      allowNull: true,
-    },
-    severity: {
-      type: DataTypes.STRING(30),
-      allowNull: true,
-    },
-    // "priority" above is the priority of the case
-    defectPriority: {
-      type: DataTypes.STRING(10),
-      allowNull: true,
-    },
-    reporter: {
-      type: DataTypes.STRING(50),
-      allowNull: true,
-    },
-    assignee: {
-      type: DataTypes.STRING(50),
-      allowNull: true,
-    },
-    buildVersion: {
-      type: DataTypes.STRING(10),
-      allowNull: true,
-    },
-    status: {
-      type: DataTypes.STRING(15),
-      allowNull: true,
-    },
-    environment: {
-      type: DataTypes.STRING(15),
-      allowNull: true,
-    },
-    area: {
-      type: DataTypes.STRING(15),
-      allowNull: true,
-    },
   });
 
   Case.associate = (models) => {

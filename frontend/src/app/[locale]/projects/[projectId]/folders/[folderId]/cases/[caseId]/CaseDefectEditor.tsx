@@ -45,6 +45,7 @@ export default function CaseDefectEditor({
     backend: messages.areaBackend,
     infrastructure: messages.areaInfrastructure,
     database: messages.areaDatabase,
+    other: messages.areaOther,
   };
   const statusLabels: Record<string, string> = {
     Open: messages.statusOpen,

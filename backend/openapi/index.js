@@ -7,8 +7,9 @@ import projects from './projects.js';
 import members from './members.js';
 import folders from './folders.js';
 import cases from './cases.js';
+import defects from './defects.js';
 import tags from './tags.js';
 import runs from './runs.js';
 import comments from './comments.js';
 
-export default [components, users, projects, members, folders, cases, tags, runs, comments];
+export default [components, users, projects, members, folders, cases, defects, tags, runs, comments];

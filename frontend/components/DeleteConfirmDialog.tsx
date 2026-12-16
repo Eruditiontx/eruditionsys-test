@@ -7,6 +7,8 @@ type Props = {
   closeText: string;
   confirmText: string;
   deleteText: string;
+  // the heading, when it is not the text of the delete button
+  titleText?: string;
 };
 
 export default function DeleteConfirmDialog({
@@ -16,6 +18,7 @@ export default function DeleteConfirmDialog({
   closeText,
   confirmText,
   deleteText,
+  titleText,
 }: Props) {
   return (
     <Modal
@@ -25,7 +28,7 @@ export default function DeleteConfirmDialog({
       }}
     >
       <ModalContent>
-        <ModalHeader className="flex flex-col gap-1">{deleteText}</ModalHeader>
+        <ModalHeader className="flex flex-col gap-1">{titleText ?? deleteText}</ModalHeader>
         <ModalBody>{confirmText}</ModalBody>
         <ModalFooter>
           <Button variant="light" onPress={onCancel}>

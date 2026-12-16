@@ -2,11 +2,12 @@ import express from 'express';
 const router = express.Router();
 import { DataTypes } from 'sequelize';
 import defineCase from '../../models/cases.js';
+import defineDefect from '../../models/defects.js';
 import authMiddleware from '../../middleware/auth.js';
 import editableMiddleware from '../../middleware/verifyEditable.js';
 import caseOwnership from '../../middleware/caseOwnership.js';
 import { getTestCaseIdError } from '../../config/testCaseId.js';
-import { defectFields, hasDefectFields, getDefectError } from '../../config/defect.js';
+import { hasDefectFields, getDefectError, pickDefectFields, latestDefectValues } from '../../config/defect.js';
 
 // The fields a client may change. Everything else in the body is ignored.
 const editableFields = [
@@ -26,6 +27,7 @@ export default function (sequelize) {
   const { verifySignedIn } = authMiddleware(sequelize);
   const { verifyProjectDeveloperFromCaseId } = editableMiddleware(sequelize);
   const Case = defineCase(sequelize, DataTypes);
+  const Defect = defineDefect(sequelize, DataTypes);
   const { findProjectIdOfCase, folderBelongsToProject, testCaseIdTakenInProject } = caseOwnership(sequelize);
 
   router.put('/:caseId', verifySignedIn, verifyProjectDeveloperFromCaseId, async (req, res) => {
@@ -50,15 +52,14 @@ export default function (sequelize) {
         }
       }
 
-      // The defect of a case is saved as a whole: when the body has any of its values, all must be valid.
+      // A defect is saved as a whole: when the body has any of its values, all must be valid.
+      let defectValues = null;
       if (hasDefectFields(req.body)) {
         const defectError = getDefectError(req.body);
         if (defectError) {
           return res.status(400).json({ error: defectError });
         }
-        for (const field of defectFields) {
-          updateCase[field.name] = req.body[field.name];
-        }
+        defectValues = pickDefectFields(req.body);
       }
 
       // A case gets its test case ID with its first save from here. Once it has
@@ -75,8 +76,20 @@ export default function (sequelize) {
         updateCase.testCaseId = req.body.testCaseId;
       }
 
-      await testcase.update(updateCase);
-      res.json(testcase);
+      // The case page edits the newest defect of the case, and creates the first one.
+      // (The "Create Defect" tab of a run adds a defect each time, through POST /defects.)
+      await sequelize.transaction(async (transaction) => {
+        await testcase.update(updateCase, { transaction });
+        if (defectValues) {
+          const latest = await Defect.findOne({ where: { caseId: testcase.id }, order: [['id', 'DESC']], transaction });
+          if (latest) {
+            await latest.update(defectValues, { transaction });
+          } else {
+            await Defect.create({ caseId: testcase.id, ...defectValues }, { transaction });
+          }
+        }
+      });
+      res.json({ ...testcase.get({ plain: true }), ...(await latestDefectValues(Defect, testcase.id)) });
     } catch (error) {
       console.error(error);
       res.status(500).send('Internal Server Error');

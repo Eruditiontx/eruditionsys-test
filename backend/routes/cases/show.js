@@ -8,6 +8,8 @@ import defineAttachment from '../../models/attachments.js';
 import authMiddleware from '../../middleware/auth.js';
 import visibilityMiddleware from '../../middleware/verifyVisible.js';
 import defineRunCase from '../../models/runCases.js';
+import defineDefect from '../../models/defects.js';
+import { latestDefectValues } from '../../config/defect.js';
 
 export default function (sequelize) {
   const Case = defineCase(sequelize, DataTypes);
@@ -23,6 +25,7 @@ export default function (sequelize) {
   const RunCase = defineRunCase(sequelize, DataTypes);
   RunCase.belongsTo(Case, { foreignKey: 'caseId' });
   Case.hasMany(RunCase, { foreignKey: 'caseId' });
+  const Defect = defineDefect(sequelize, DataTypes);
 
   const { verifySignedIn } = authMiddleware(sequelize);
   const { verifyProjectVisibleFromCaseId } = visibilityMiddleware(sequelize);
@@ -54,7 +57,11 @@ export default function (sequelize) {
           },
         ],
       });
-      return res.json(testcase);
+      if (!testcase) {
+        return res.json(testcase);
+      }
+      // the case page shows the newest defect of the case in its "Create Defect" section
+      return res.json({ ...testcase.toJSON(), ...(await latestDefectValues(Defect, testcase.id)) });
     } catch (error) {
       console.error(error);
       res.status(500).send('Internal Server Error');

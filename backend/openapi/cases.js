@@ -14,6 +14,7 @@ import {
   mixedError,
   multipartBody,
   noContent,
+  nullable,
   object,
   pathParam,
   queryParam,
@@ -24,6 +25,11 @@ import {
   unauthorized,
 } from './helpers.js';
 import { defectProperties } from './components.js';
+
+// GET and PUT /cases/{caseId} add the values of the newest defect of the case; all null while it has none.
+const latestDefect = object(
+  Object.fromEntries(Object.entries(defectProperties).map(([name, schema]) => [name, nullable(schema)]))
+);
 
 const tags = ['cases'];
 const attachmentTags = ['attachments'];
@@ -206,7 +212,7 @@ export default {
         security,
         operationId: 'getCase',
         summary: 'Get a case with its steps, attachments, tags and run cases',
-        description: access.visible,
+        description: `The case also carries the values of its newest defect (\`defectTitle\`, \`defectSteps\` and so on), all null while it has none. ${access.visible}`,
         parameters: [pathParam('caseId')],
         responses: {
           200: json(
@@ -218,6 +224,7 @@ export default {
               Attachments: arrayOf(ref('Attachment')),
               Tags: tagSummaries,
               RunCases: arrayOf(ref('RunCase')),
+              ...latestDefect.properties,
             })
           ),
           401: unauthorized,
@@ -235,7 +242,7 @@ export default {
         parameters: [pathParam('caseId')],
         requestBody: jsonBody(object({ ...caseProperties, folderId: integer, testCaseId, ...defectProperties })),
         responses: {
-          200: json('The updated case.', ref('Case')),
+          200: json('The updated case, with the values of its newest defect.', { allOf: [ref('Case'), latestDefect] }),
           400: invalidTestCaseId(
             'The case has no test case ID yet and `testCaseId` is missing or not valid, or the body has defect values and one of them is missing or not valid.'
           ),

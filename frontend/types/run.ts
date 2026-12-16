@@ -123,6 +123,7 @@ type RunDetailMessages = {
   areaBackend: string;
   areaInfrastructure: string;
   areaDatabase: string;
+  areaOther: string;
   severity: string;
   reporter: string;
   assignee: string;

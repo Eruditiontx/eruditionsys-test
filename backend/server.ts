@@ -128,6 +128,20 @@ app.use('/cases', casesDeleteRoute(sequelize));
 app.use('/cases', casesCloneRoute(sequelize));
 app.use('/cases', casesImportRoute(sequelize));
 
+// "/defects"
+import defectsOptionsRoute from './routes/defects/options.js';
+import defectsIndexRoute from './routes/defects/index.js';
+import defectsShowRoute from './routes/defects/show.js';
+import defectsNewRoute from './routes/defects/new.js';
+import defectsEditRoute from './routes/defects/edit.js';
+import defectsDeleteRoute from './routes/defects/delete.js';
+app.use('/defects', defectsOptionsRoute(sequelize)); // before the routes on /defects/:defectId
+app.use('/defects', defectsIndexRoute(sequelize));
+app.use('/defects', defectsShowRoute(sequelize));
+app.use('/defects', defectsNewRoute(sequelize));
+app.use('/defects', defectsEditRoute(sequelize));
+app.use('/defects', defectsDeleteRoute(sequelize));
+
 // "/steps"
 import stepsEditRoute from './routes/steps/edit.js';
 app.use('/steps', stepsEditRoute(sequelize));

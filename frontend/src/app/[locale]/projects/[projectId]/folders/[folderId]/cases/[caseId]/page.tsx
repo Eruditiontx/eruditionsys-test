@@ -77,6 +77,7 @@ export default function Page({
     areaBackend: t('area_backend'),
     areaInfrastructure: t('area_infrastructure'),
     areaDatabase: t('area_database'),
+    areaOther: t('area_other'),
     statusOpen: t('status_open'),
     statusClosed: t('status_closed'),
     statusPending: t('status_pending'),

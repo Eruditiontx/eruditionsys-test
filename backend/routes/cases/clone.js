@@ -7,7 +7,6 @@ import defineCaseStep from '../../models/caseSteps.js';
 import authMiddleware from '../../middleware/auth.js';
 import editableMiddleware from '../../middleware/verifyEditable.js';
 import caseOwnership from '../../middleware/caseOwnership.js';
-import { emptyDefect } from '../../config/defect.js';
 
 export default function (sequelize) {
   const { verifySignedIn } = authMiddleware(sequelize);
@@ -51,9 +50,9 @@ export default function (sequelize) {
       const clonedCases = cases.map((c) => {
         // eslint-disable-next-line no-unused-vars
         const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...clonedCase } = c;
-        // the copy stays in the project, where the test case ID must be unique;
-        // a defect was raised against the original, so the copy starts without one
-        return { ...clonedCase, folderId: targetFolderId, testCaseId: null, ...emptyDefect };
+        // the copy stays in the project, where the test case ID must be unique.
+        // Defects are rows of their own and are not copied: they were raised against the original.
+        return { ...clonedCase, folderId: targetFolderId, testCaseId: null };
       });
 
       await sequelize.transaction(async (t) => {

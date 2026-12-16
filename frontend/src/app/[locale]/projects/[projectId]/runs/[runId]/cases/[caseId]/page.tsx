@@ -32,6 +32,7 @@ export default function Page({
     areaBackend: t('area_backend'),
     areaInfrastructure: t('area_infrastructure'),
     areaDatabase: t('area_database'),
+    areaOther: t('area_other'),
     severity: t('severity'),
     reporter: t('reporter'),
     assignee: t('assignee'),
