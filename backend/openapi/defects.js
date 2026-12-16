@@ -100,11 +100,12 @@ export default {
                       id: integer,
                       caseId: integer,
                       caseTitle: { type: 'string', description: 'Title of the case.' },
+                      defectTitle: { type: 'string', description: 'Title of the defect.' },
                       reporter: string,
                       assignee: string,
                       status: string,
                     },
-                    ['id', 'caseId', 'caseTitle', 'reporter', 'assignee', 'status']
+                    ['id', 'caseId', 'caseTitle', 'defectTitle', 'reporter', 'assignee', 'status']
                   )
                 ),
                 total: { ...integer, description: 'Number of defects that match, on all pages.' },
